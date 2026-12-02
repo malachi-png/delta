@@ -1,4 +1,4 @@
-# DELTA Version 1.0.1
+# DELTA Version 1.0.2
 
 小さな変化を、積み重ねる。
 

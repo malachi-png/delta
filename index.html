@@ -220,7 +220,7 @@
     </section>
     <section id="records" data-screen aria-labelledby="records-title" hidden>
       <h1 id="records-title" tabindex="-1">記録</h1>
-      <div class="card date-card"><label for="record-date">記録日</label><input id="record-date" type="date" min="0001-01-01"><div class="actions"><button id="record-previous" type="button">前日</button><button id="record-next" type="button">翌日</button></div></div>
+      <div class="card date-card"><label for="record-date">記録日</label><span class="date-control"><input id="record-date" type="date" min="0001-01-01"></span><div class="actions"><button id="record-previous" type="button">前日</button><button id="record-next" type="button">翌日</button></div></div>
       <section class="card" aria-labelledby="record-weight-title">
         <h2 id="record-weight-title">体重</h2>
         <p id="selected-weight" class="primary-value">—</p>
@@ -482,7 +482,7 @@
         <form id="profile-form" class="card settings-form" novalidate>
           <fieldset disabled>
             <legend>身体情報と活動量</legend>
-            <label>生年月日<input name="birthDate" type="date"></label>
+            <label>生年月日<span class="date-control"><input name="birthDate" type="date"></span></label>
             <p>年齢 <output id="profile-age">—</output></p>
             <label>性別区分（代謝計算用）
               <select name="sex"><option value="">未設定</option><option value="male">男性</option><option value="female">女性</option></select>
@@ -516,8 +516,8 @@
           <p>CSVは体重・摂取カロリーの閲覧や分析用です。期間が空欄の場合は全期間を出力します。</p>
           <fieldset>
             <legend>CSVの期間（任意）</legend>
-            <label>開始日<input id="export-from" type="date"></label>
-            <label>終了日<input id="export-to" type="date"></label>
+            <label>開始日<span class="date-control"><input id="export-from" type="date"></span></label>
+            <label>終了日<span class="date-control"><input id="export-to" type="date"></span></label>
           </fieldset>
           <div class="actions"><button id="export-csv" type="button">CSV出力</button></div>
         </details>
@@ -570,7 +570,7 @@
           <p id="pwa-update" class="note" role="status" hidden></p>
           <div class="actions"><button id="pwa-retry" type="button" hidden>更新を確認</button></div>
         </details>
-        <details><summary>DELTAについて</summary><p>小さな変化を、積み重ねる。</p><p class="note">Version 1.0.1</p></details>
+        <details><summary>DELTAについて</summary><p>小さな変化を、積み重ねる。</p><p class="note">Version 1.0.2</p></details>
       </div>
     </section>
   </main>
