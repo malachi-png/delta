@@ -101,6 +101,20 @@
       document.addEventListener('error', settle, true);
     });
     document.addEventListener('DOMContentLoaded', async () => {
+      const splashFrame = new Promise(resolve => {
+        if (document.hidden) {
+          resolve(performance.now());
+          return;
+        }
+        const start = () => {
+          cancelAnimationFrame(frame);
+          document.removeEventListener('visibilitychange', start);
+          resolve(performance.now());
+        };
+        const frame = requestAnimationFrame(start);
+        // Background tabs may stop receiving animation frames.
+        document.addEventListener('visibilitychange', start, { once: true });
+      });
       const root = document.documentElement;
       const splash = document.getElementById('launch-splash');
       const error = document.getElementById('launch-error');
@@ -108,6 +122,8 @@
         if (!await appStylesLoaded) throw new Error('DELTA stylesheet unavailable');
         const { syncThemeColor } = await import('./js/app.js');
         syncThemeColor();
+        const remaining = (await splashFrame) + 1000 - performance.now();
+        if (remaining > 0) await new Promise(resolve => setTimeout(resolve, Math.ceil(remaining)));
         document.getElementById('app-shell').hidden = false;
         splash.setAttribute('aria-hidden', 'true');
         root.dataset.launch = 'ready';
@@ -508,7 +524,8 @@
         <details id="settings-backup"><summary>JSONバックアップと保存確認</summary>
           <p>JSONは復元用です。個人情報を含む暗号化されていないファイルです。安全な保存先を選んでください。</p>
           <div class="actions"><button id="export-json" type="button">JSONバックアップ</button></div>
-          <p>JSONを出力したら、保存先でファイルを確認してください。</p>
+          <p>iPhoneで出力時にiCloud Driveを直接選べない場合は、「ファイル」アプリでダウンロードしたJSONを探します。ファイルを長押しして「移動」を選び、iCloud Drive内の安全なバックアップ用フォルダに保存してください。</p>
+          <p>保存先にJSONファイルがあることを確認してから、DELTAで「ファイルの保存を確認した」を押してください。</p>
           <div class="actions"><button id="backup-confirm" type="button" disabled>ファイルの保存を確認した</button></div>
         </details>
         <details><summary>バックアップ通知と履歴</summary>
@@ -553,7 +570,7 @@
           <p id="pwa-update" class="note" role="status" hidden></p>
           <div class="actions"><button id="pwa-retry" type="button" hidden>更新を確認</button></div>
         </details>
-        <details><summary>DELTAについて</summary><p>小さな変化を、積み重ねる。</p><p class="note">Version 1.0.0</p></details>
+        <details><summary>DELTAについて</summary><p>小さな変化を、積み重ねる。</p><p class="note">Version 1.0.1</p></details>
       </div>
     </section>
   </main>

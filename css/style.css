@@ -141,8 +141,9 @@ button, input, select, textarea { font: inherit; }
 
 .actions button:disabled { background: var(--background); color: var(--muted); }
 .note { margin: .5rem 0 0; }
-.date-card { display: grid; gap: .5rem; }
-input[type="date"] { width: 100%; min-width: 0; }
+.date-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+input[type="date"] { display: block; inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; }
+.settings-form label:has(> input[type="date"]) { grid-template-columns: minmax(0, 1fr); }
 :where(input, select, textarea) { accent-color: var(--text); }
 .weight-details { display: grid; gap: .5rem; }
 .weight-details > div, .weight-history button {

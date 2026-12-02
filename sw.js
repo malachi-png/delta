@@ -2,7 +2,7 @@
 
 /* BEGIN GENERATED PRECACHE */
 // Run node scripts/build-sw.cjs after changing production files.
-const BUILD = "946f560ce43efeacf8585d4aaa9173bdb69ec1dffc6421c04ed793dadeda3cb8";
+const BUILD = "f62c4b4d9b6c7c34070cea80a08652ed17daa9f7fa37750169f276c0c3820400";
 const PRECACHE = [
   ["assets/icons/apple-touch-icon.png",["image/png"],"970155e7b3680db35f1c6ed6f786a053d93dc00f2a801a9df306455b8a5464eb"],
   ["assets/icons/favicon-32.png",["image/png"],"ac76160835c0c68100c1b9ba203d9af44c8474f00dfda841bf6cc7ee335d3a72"],
@@ -10,8 +10,8 @@ const PRECACHE = [
   ["assets/icons/icon-512.png",["image/png"],"07fda9ad88ccb2d314392c21f482ec4ac92690b2516e0a90cc0e6e83a4474833"],
   ["assets/icons/icon-maskable-512.png",["image/png"],"7d37d49b37c57308170cac0c0c61fdd291832dfd6c75c618644d7c97bed395de"],
   ["assets/icons/icon.svg",["image/svg+xml"],"9c9866047b154ae1e2a3dcf75403513dfdd847e4256da475fb2d0c5e83292d2b"],
-  ["css/style.css",["text/css"],"18b26e4a6d0f0326bb912c58108bbe0c9c35586abf59b57fade0d192892f400c"],
-  ["index.html",["text/html"],"4bdff6f6259f79e0ae7444cbe8f7467a5c4f5d1358d8ce1f0346d9db6e2fa116"],
+  ["css/style.css",["text/css"],"3063eb312411aa02917c44a5dd4f517e861465ca063a06e861d0727d911cd914"],
+  ["index.html",["text/html"],"1372a6542a529b84d6f46f8a44d617b3d06ed552bfdcf68785e8409357456177"],
   ["js/analysis-view.js",["text/javascript","application/javascript"],"70418bcfc767d6d32c2a228e8d7d1a94085b49271f2fabe8b25caf04ccd904e9"],
   ["js/analysis.js",["text/javascript","application/javascript"],"e8d00ccaf967e0f736df0dadc75613e2c7891f2c29a5be5765d324c37c3e4b1d"],
   ["js/app.js",["text/javascript","application/javascript"],"4ec5da74561e656878a57b9e877d77ab453d839310f1a7a2c9570af2e9f1e29b"],
