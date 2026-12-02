@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#101010">
+  <title>DELTA</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <style>
+    #launch-splash {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      place-items: center;
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+        max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      background: #101010;
+      color: #fff;
+    }
+    [data-launch="loading"] #launch-splash, [data-launch="ready"] #launch-splash { display: grid; }
+    [data-launch="loading"] #launch-error, [data-launch="ready"] #launch-error { display: none; }
+    #launch-brand { display: block; width: min(240px, 100%, 150dvh); height: auto; }
+    #launch-brand text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    [data-launch="ready"] #launch-splash {
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 240ms ease-out, visibility 240ms;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-launch="ready"] #launch-splash { transition: none; }
+    }
+    #launch-error {
+      --error-bg: #f3f3f5; --error-card: #fff; --error-text: #101010;
+      --error-border: #d9d9de; --error-warning: #b42318;
+      position: fixed;
+      inset: 0;
+      overflow: auto;
+      box-sizing: border-box;
+      display: grid;
+      place-items: center;
+      padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+        max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+      background: var(--error-bg);
+      color: var(--error-text);
+      font: 1rem/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    :root[data-theme="dark"] #launch-error {
+      --error-bg: #101010; --error-card: #232323; --error-text: #f4f4f4;
+      --error-border: #454549; --error-warning: #ff938a;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) #launch-error {
+        --error-bg: #101010; --error-card: #232323; --error-text: #f4f4f4;
+        --error-border: #454549; --error-warning: #ff938a;
+      }
+    }
+    #launch-error:focus { outline: none; }
+    .launch-error-card {
+      box-sizing: border-box;
+      width: min(100%, 28rem);
+      padding: 1.25rem;
+      border: 1px solid var(--error-border);
+      border-radius: 1rem;
+      background: var(--error-card);
+    }
+    .launch-error-brand { display: flex; align-items: center; font-weight: 700; letter-spacing: .19em; }
+    .launch-error-brand svg { width: 2.5rem; height: 2.5rem; margin-inline-start: -.45rem; }
+    #launch-error-title { color: var(--error-warning); font-size: 1.25rem; line-height: 1.4; margin: .5rem 0; }
+    #launch-error p { margin: .5rem 0 1rem; }
+    #launch-reload {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.75rem;
+      padding: 0 .9rem;
+      border-radius: .6875rem;
+      background: var(--error-text);
+      color: var(--error-bg);
+      text-decoration: none;
+    }
+    #launch-reload:focus-visible { outline: 2px solid var(--error-warning); outline-offset: 3px; }
+  </style>
+  <script>
+    document.documentElement.dataset.launch = 'loading';
+    try {
+      const savedTheme = localStorage.getItem('DELTA:theme');
+      if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.dataset.theme = savedTheme;
+    } catch { /* The fallback still follows the system theme. */ }
+    const appStylesLoaded = new Promise(resolve => {
+      function settle(event) {
+        if (event.target.id !== 'app-style') return;
+        document.removeEventListener('load', settle, true);
+        document.removeEventListener('error', settle, true);
+        resolve(event.type === 'load');
+      }
+      document.addEventListener('load', settle, true);
+      document.addEventListener('error', settle, true);
+    });
+    document.addEventListener('DOMContentLoaded', async () => {
+      const root = document.documentElement;
+      const splash = document.getElementById('launch-splash');
+      const error = document.getElementById('launch-error');
+      try {
+        if (!await appStylesLoaded) throw new Error('DELTA stylesheet unavailable');
+        const { syncThemeColor } = await import('./js/app.js');
+        syncThemeColor();
+        document.getElementById('app-shell').hidden = false;
+        splash.setAttribute('aria-hidden', 'true');
+        root.dataset.launch = 'ready';
+        void import('./js/pwa.js').catch(() => {
+          document.getElementById('pwa-status').textContent = 'オフライン利用の準備ができませんでした。';
+        });
+      } catch (cause) {
+        console.error('DELTA startup failed', cause);
+        root.dataset.launch = 'failed';
+        error.focus();
+      }
+    }, { once: true });
+  </script>
+  <link id="app-style" rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="launch-splash" role="status">
+    <svg id="launch-brand" viewBox="0 0 240 160" role="img" aria-label="DELTA"><g transform="translate(60 -4)"><path d="M67 29 L92 88 H28 Z" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round" fill="none"/><path d="M28 88 H92" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/></g><text x="122" y="121" text-anchor="middle" font-size="18" letter-spacing="5" font-weight="500" fill="#FFFFFF">DELTA</text></svg>
+  </div>
+  <section id="launch-error" tabindex="-1" aria-labelledby="launch-error-title">
+    <div class="launch-error-card">
+      <div class="launch-error-brand"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M67 29 L92 88 H28 Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round" fill="none"/><path d="M28 88 H92" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><span>DELTA</span></div>
+      <h1 id="launch-error-title">DELTAを起動できませんでした</h1>
+      <p>必要なファイルや端末内の記録を読み込めませんでした。接続とJavaScriptの設定を確認してください。</p>
+      <a id="launch-reload" href="">再読み込み</a>
+    </div>
+  </section>
+  <div id="app-shell" hidden>
+  <header class="app-header">
+    <div class="brand"><svg class="brand-mark" viewBox="0 0 120 120" aria-hidden="true"><path d="M67 29 L92 88 H28 Z" stroke="currentColor" stroke-width="6" stroke-linejoin="round" fill="none"/><path d="M28 88 H92" stroke="currentColor" stroke-width="7" stroke-linecap="round"/></svg><span>DELTA</span></div>
+  </header>
+  <main>
+    <p id="weight-status" class="card" role="status" hidden></p>
+    <p id="calorie-status" class="card" role="status" hidden></p>
+    <section id="home" data-screen aria-labelledby="home-title">
+      <h1 id="home-title" tabindex="-1">ホーム</h1>
+      <p id="restore-completion" class="card" role="status" hidden></p>
+      <p id="home-goal-status" class="card" role="status" hidden></p>
+      <section id="home-review" class="card" aria-labelledby="home-correction-title">
+        <h2 id="home-correction-title">定期見直し</h2>
+        <p id="home-correction-status" role="status">見直し結果を読み込んでいます。</p>
+        <p id="home-correction-next" class="note"></p>
+        <div class="actions">
+          <button id="home-correction-open" type="button" hidden>見直し内容を確認する</button>
+          <button id="home-correction-retry" type="button" hidden>見直しを再試行</button>
+        </div>
+      </section>
+      <section id="backup-reminder" class="card" aria-labelledby="backup-reminder-title" hidden>
+        <h2 id="backup-reminder-title">バックアップの時期です</h2>
+        <div class="actions"><button id="backup-reminder-open" type="button">バックアップを開く</button>
+          <button id="backup-reminder-later" type="button">あとで</button></div>
+      </section>
+      <section class="card home-summary" aria-labelledby="home-weight-title">
+        <h2 id="home-weight-title">最新体重</h2>
+        <div class="home-value-row">
+          <p id="current-weight" class="primary-value">—</p>
+          <p id="home-change-row" class="note" hidden>前回比 <span id="weight-change">—</span></p>
+        </div>
+        <p class="note home-record-line">
+          <span id="last-weight-row" hidden><time id="last-weight-date"></time> 記録</span>
+          <span>今日の体重は<span id="today-weight-status">—</span></span>
+        </p>
+        <p id="home-weight-goal" class="note" hidden></p>
+        <h3 class="note">直近14日間の体重（kg）</h3>
+        <div id="home-weight-chart"></div>
+      </section>
+      <section class="card home-summary" aria-labelledby="home-intake-title">
+        <div class="home-intake-heading">
+          <h2 id="home-intake-title">今日の摂取カロリー</h2>
+          <p id="today-calorie-state" class="record-state"></p>
+        </div>
+        <p id="today-calories" class="primary-value">—</p>
+        <p id="home-calorie-target-row" class="note home-target-line" hidden>
+          <span>目標 <strong id="home-goal-calories">未設定</strong></span>
+          <span id="home-calorie-difference-row" hidden><span id="home-calorie-comparison"></span><strong id="home-goal-difference">—</strong></span>
+        </p>
+        <progress id="home-intake-progress" aria-label="今日の摂取量と目標の比率" hidden></progress>
+      </section>
+      <div class="actions home-record-action"><button id="quick-record" class="primary-action" type="button">＋ 今日の記録</button></div>
+      <section id="home-forecast" class="card" aria-labelledby="home-forecast-title" hidden>
+        <h2 id="home-forecast-title">目標到達予測</h2>
+        <p id="home-forecast-status" role="status"></p>
+        <div class="actions"><button id="home-forecast-open" type="button">分析で確認する</button></div>
+      </section>
+      <details class="card home-shortcuts">
+        <summary>ホームからの直接記録と目標</summary>
+        <div class="actions">
+          <button id="today-weight-edit" type="button" disabled>体重を記録</button>
+          <button id="today-calorie-edit" type="button" disabled>カロリーを記録</button>
+          <button id="today-calorie-finalize" type="button" disabled>今日のカロリーを確定</button>
+          <button id="home-goal-open" type="button">目標画面を開く</button>
+        </div>
+      </details>
+    </section>
+    <section id="records" data-screen aria-labelledby="records-title" hidden>
+      <h1 id="records-title" tabindex="-1">記録</h1>
+      <div class="card date-card"><label for="record-date">記録日</label><input id="record-date" type="date" min="0001-01-01"><div class="actions"><button id="record-previous" type="button">前日</button><button id="record-next" type="button">翌日</button></div></div>
+      <section class="card" aria-labelledby="record-weight-title">
+        <h2 id="record-weight-title">体重</h2>
+        <p id="selected-weight" class="primary-value">—</p>
+        <div class="actions">
+          <button id="selected-weight-edit" class="primary-action" type="button" disabled>体重を記録</button>
+          <button id="selected-weight-delete" type="button" hidden>体重を削除</button>
+        </div>
+        <details>
+          <summary>体重の入力履歴</summary>
+          <p id="weight-empty" class="empty" hidden>入力履歴はありません</p>
+          <ul id="weight-history" class="weight-history"></ul>
+        </details>
+      </section>
+      <section class="card" aria-labelledby="record-calorie-title">
+        <h2 id="record-calorie-title">摂取カロリー</h2>
+        <p id="selected-calories" class="primary-value">—</p>
+        <p id="selected-calorie-state" class="record-state"></p>
+        <form id="calorie-add-form" class="settings-form" novalidate>
+          <fieldset disabled>
+            <label>追加カロリー（kcal）<input id="calorie-add-input" type="text" inputmode="numeric" autocomplete="off" aria-describedby="calorie-add-error"></label>
+            <label>メモ（任意）<textarea id="calorie-add-memo" rows="2"></textarea></label>
+            <p id="calorie-add-error" class="note" role="alert" hidden></p>
+            <div class="actions"><button class="primary-action" type="submit">追加</button></div>
+          </fieldset>
+        </form>
+        <div class="actions">
+          <button id="selected-calorie-finalize" type="button" disabled>選択日のカロリーを確定</button>
+        </div>
+        <details>
+          <summary>直接入力とカロリーの入力履歴</summary>
+          <div class="actions"><button id="selected-calorie-edit" type="button" disabled>合計を直接入力</button>
+            <button id="selected-calorie-delete" type="button" hidden>1日分を削除</button></div>
+          <p id="calorie-empty" class="empty" hidden>入力履歴はありません</p>
+          <ul id="calorie-history" class="calorie-history"></ul>
+        </details>
+      </section>
+    </section>
+    <section id="analysis" data-screen aria-labelledby="analysis-title" hidden>
+      <h1 id="analysis-title" tabindex="-1">分析</h1>
+      <div class="analysis-tabs" role="tablist" aria-label="分析の種類">
+        <button id="tab-weight" type="button" role="tab" aria-controls="panel-weight" aria-selected="true">体重</button>
+        <button id="tab-calories" type="button" role="tab" aria-controls="panel-calories" aria-selected="false" tabindex="-1">カロリー</button>
+        <button id="tab-reports" type="button" role="tab" aria-controls="panel-reports" aria-selected="false" tabindex="-1">レポート</button>
+      </div>
+      <div id="analysis-chart-controls" class="analysis-controls">
+        <span id="analysis-period-label">表示期間</span>
+        <div id="analysis-period" class="analysis-period" role="group" aria-labelledby="analysis-period-label">
+          <button type="button" data-period="7" aria-pressed="false">7日</button>
+          <button type="button" data-period="14" aria-pressed="false">14日</button>
+          <button type="button" data-period="30" aria-pressed="true">30日</button>
+          <button type="button" data-period="90" aria-pressed="false">90日</button>
+          <button type="button" data-period="all" aria-pressed="false">全期間</button>
+        </div>
+        <p id="analysis-status" class="note" role="status" hidden></p>
+        <div class="actions"><button id="analysis-retry" type="button" hidden>再読み込み</button></div>
+      </div>
+      <div id="analysis-results" hidden>
+        <p id="analysis-chart-keyboard" class="visually-hidden">左右の矢印キーで前後の日、HomeとEndで期間の初日と最終日を選べます。下の日付欄からも選べます。</p>
+        <p class="note analysis-range">対象期間 <time id="analysis-start"></time> 〜 <time id="analysis-end"></time></p>
+        <section id="panel-weight" class="card" role="tabpanel" aria-labelledby="tab-weight">
+          <h2 id="analysis-weight-title">体重推移</h2>
+          <dl class="analysis-metrics analysis-metrics-weight">
+            <div><dt>最新体重</dt><dd id="analysis-latest-weight" class="primary-value"></dd><dd id="analysis-latest-date" class="note"></dd></div>
+            <div><dt>期間内の変化</dt><dd id="analysis-weight-change"></dd></div>
+            <div><dt>記録日数／対象日数</dt><dd id="analysis-weight-count"></dd></div>
+            <div><dt>最新の7日間移動平均</dt><dd id="analysis-average-weight"></dd><dd id="analysis-average-date" class="note"></dd></div>
+          </dl>
+          <div id="analysis-weight-chart"></div>
+          <label class="analysis-target-option"><input id="analysis-moving-average" type="checkbox" checked> 7日間移動平均を表示</label>
+        </section>
+        <section id="panel-calories" class="card" role="tabpanel" aria-labelledby="tab-calories" hidden>
+          <h2 id="analysis-calorie-title">摂取カロリー推移</h2>
+          <dl class="analysis-metrics">
+            <div><dt>平均摂取カロリー（確定済みのみ）</dt><dd id="analysis-calorie-mean" class="primary-value"></dd></div>
+            <div><dt>確定済みの記録日数</dt><dd id="analysis-finalized-count"></dd></div>
+          </dl>
+          <div id="analysis-calorie-chart"></div>
+        </section>
+        <div class="analysis-tools">
+        <label class="analysis-target-option"><input id="analysis-targets" type="checkbox" checked> 現在の目標基準線を表示</label>
+          <p class="note">グラフをタップして詳細を確認</p>
+        </div>
+        <div id="analysis-record-guide" class="card actions" hidden>
+          <p id="analysis-record-message"></p>
+          <button id="analysis-record-open" type="button">記録画面を開く</button>
+        </div>
+        <details class="card">
+          <summary>日付ごとの詳細</summary>
+          <div id="analysis-day-picker"></div>
+        </details>
+      </div>
+      <div id="analysis-forecast-region">
+        <section id="analysis-forecast" class="card" aria-labelledby="analysis-forecast-title">
+          <h2 id="analysis-forecast-title" tabindex="-1">目標到達予測</h2>
+          <p id="analysis-forecast-status" role="status"></p>
+          <details id="analysis-forecast-details" hidden>
+            <summary>予測グラフと計算根拠</summary>
+            <p id="analysis-forecast-basis" class="note"></p>
+            <div id="analysis-forecast-chart"></div>
+            <p class="note">直近の傾向が続くと仮定した最大90日先までの参考値です。到達日や医学的な精度を保証するものではありません。</p>
+          </details>
+        </section>
+      </div>
+      <div id="panel-reports" role="tabpanel" aria-labelledby="tab-reports" hidden>
+        <section id="analysis-week-report" class="card report-card" aria-labelledby="analysis-week-title">
+          <h2 id="analysis-week-title">週間レポート</h2>
+          <div class="actions report-navigation">
+            <button type="button" data-report-move="-1">前週</button>
+            <button type="button" data-report-move="1" disabled>翌週</button>
+          </div>
+        </section>
+        <section id="analysis-month-report" class="card report-card" aria-labelledby="analysis-month-title">
+          <h2 id="analysis-month-title">月間レポート</h2>
+          <div class="actions report-navigation">
+            <button type="button" data-report-move="-1">前月</button>
+            <button type="button" data-report-move="1" disabled>翌月</button>
+          </div>
+        </section>
+        <section id="correction-history" class="card" aria-labelledby="correction-history-title">
+          <h2 id="correction-history-title">定期見直し履歴</h2>
+          <p id="correction-history-status" role="status"></p>
+          <ol id="correction-history-list"></ol>
+          <div class="actions">
+            <button id="correction-history-newer" type="button" hidden>新しい履歴</button>
+            <button id="correction-history-older" type="button" hidden>古い履歴</button>
+          </div>
+        </section>
+      </div>
+      <template id="analysis-report-template">
+        <p data-report="period" class="report-period"></p>
+        <p data-report="coverage" class="note"></p>
+        <p data-report="status" class="note" role="status" hidden></p>
+        <div data-report="result" hidden>
+          <dl class="analysis-metrics">
+            <div><dt>体重変化</dt><dd data-report="weight-change"></dd><dd class="note" data-report="weight-change-note" hidden>体重記録が2日分以上必要です。</dd></div>
+            <div><dt>平均摂取カロリー（確定済み）</dt><dd data-report="calorie-mean"></dd></div>
+          </dl>
+          <p class="note" data-report="calorie-scope"></p>
+          <details>
+            <summary>集計と記録率の詳細</summary>
+            <dl class="analysis-metrics">
+              <div><dt>平均体重</dt><dd data-report="weight-mean"></dd><dd class="note" data-report="weight-mean-note" hidden>体重記録がありません。</dd></div>
+              <div><dt>合計摂取カロリー（確定済み）</dt><dd data-report="calorie-total"></dd></div>
+              <div><dt>入力中</dt><dd data-report="pending"></dd></div>
+              <div><dt>未記録</dt><dd data-report="missing"></dd></div>
+            </dl>
+            <label class="report-rate">体重記録率 <span data-report="weight-rate"></span><progress data-report="weight-progress"></progress></label>
+            <label class="report-rate">カロリー確定率 <span data-report="finalized-rate"></span><progress data-report="finalized-progress"></progress></label>
+          </details>
+        </div>
+      </template>
+    </section>
+    <section id="goals" data-screen aria-labelledby="goals-title" hidden>
+      <h1 id="goals-title" tabindex="-1">目標</h1>
+      <section class="card" aria-label="現在の目標">
+        <dl class="primary-metrics">
+          <div><dt id="goal-primary-label">目標体重</dt><dd id="goal-primary-weight" class="primary-value">—</dd></div>
+          <div><dt>1日の目標摂取カロリー</dt><dd id="goal-primary-calories" class="primary-value">—</dd></div>
+        </dl>
+        <p id="goal-primary-status" role="status"></p>
+        <dl class="weight-details">
+          <div><dt>目標期限</dt><dd id="goal-primary-deadline">—</dd></div>
+          <div id="goal-primary-difference-row"><dt>目標体重との差（現在 − 目標）</dt><dd id="goal-primary-difference">—</dd></div>
+        </dl>
+        <progress id="goal-weight-progress" aria-label="目標体重までの進捗" hidden></progress>
+      </section>
+      <p id="goal-forecast" class="card" hidden></p>
+      <section id="goal-maintenance" class="card" aria-labelledby="goal-maintenance-title" hidden>
+        <h2 id="goal-maintenance-title">体重維持モード</h2>
+        <p id="goal-maintenance-summary"></p>
+        <details id="goal-maintenance-transition">
+          <summary>維持モードへの移行を確認する</summary>
+          <p>維持目標には終了期限がありません。維持カロリーは推定値です。体重の参考範囲はDELTA独自の目安です。</p>
+          <p>妊娠中、授乳中、医師による食事管理中、摂食障害がある場合や、食事・体重管理に医療上の配慮が必要な場合は利用しないでください。</p>
+          <label><input type="checkbox" id="maintenance-eligibility"> 上記のいずれにも該当しないことを確認した</label>
+          <p id="maintenance-proposal"></p>
+          <button id="maintenance-activate" type="button" disabled>確認した内容で維持を開始</button>
+        </details>
+        <p id="maintenance-message" role="status"></p>
+      </section>
+      <section id="goal-correction" class="card" aria-labelledby="goal-correction-title">
+        <h2 id="goal-correction-title" tabindex="-1">定期見直しの内容</h2>
+        <p id="goal-correction-status" role="status"></p>
+        <p id="goal-correction-next" class="note"></p>
+        <dl id="goal-correction-key" class="correction-details" hidden></dl>
+        <p class="note">記録に基づく消費量は自己申告と体重推移からの推定です。判定に通過しても医学的な安全性は保証されません。</p>
+        <fieldset id="correction-actions" class="eligibility" hidden>
+          <legend>補正候補の確認</legend>
+          <label><input id="correction-confirmed" type="checkbox"> 補正前後の内容を確認しました</label>
+          <label><input id="correction-eligibility" type="checkbox"> 妊娠・授乳中、医師による食事管理中、摂食障害、その他医療上の配慮が必要な状態のいずれにも該当しません</label>
+          <div class="actions">
+            <button id="correction-approve" type="button" disabled>承認して適用する</button>
+            <button id="correction-dismiss" type="button">今回は見送る</button>
+          </div>
+        </fieldset>
+        <p id="correction-action-status" class="note" role="status"></p>
+        <details id="goal-correction-extra" hidden><summary>見直しの詳細</summary>
+          <dl id="goal-correction-details" class="correction-details"></dl>
+        </details>
+      </section>
+      <details class="card"><summary>現在の体重と計画日程</summary>
+        <dl class="weight-details">
+          <div><dt>現在の体重</dt><dd id="goal-current-weight">—</dd></div>
+          <div><dt>目標開始日</dt><dd id="goal-start-date">—</dd></div>
+          <div><dt>達成予定日</dt><dd id="goal-target-date">—</dd></div>
+          <div id="goal-weight-difference-row"><dt>計画の目標体重との差</dt><dd id="goal-weight-difference">—</dd></div>
+        </dl>
+      </details>
+      <p id="goal-weight-notice" class="card" hidden>先に体重を登録してください。</p>
+      <details class="card"><summary>過去の目標</summary>
+        <p id="goal-history-status" class="note" role="status"></p>
+        <ul id="goal-history-list" class="weight-history"></ul>
+      </details>
+      <form id="goal-form" class="card settings-form" novalidate>
+        <fieldset disabled>
+          <legend>目標の下書き</legend>
+          <label>目標体重（kg）<input name="targetWeight" type="number" min="0.1" step="0.1" inputmode="decimal" required></label>
+          <label>目標達成期間（か月）<input name="durationMonths" type="number" min="1" max="36" step="1" inputmode="numeric" required></label>
+          <div class="actions"><button type="submit">保存</button><button type="reset">キャンセル</button></div>
+        </fieldset>
+        <p class="note" role="status" hidden></p>
+      </form>
+      <section class="card" aria-labelledby="goal-calculation-title">
+        <h2 id="goal-calculation-title">目標の計算と有効化</h2>
+        <p>妊娠中、授乳中、医師による食事管理中、摂食障害がある場合や、食事・体重管理に医療上の配慮が必要な場合は、自動計算を利用しないでください。</p>
+        <fieldset class="eligibility">
+          <legend>自動計算の対象条件</legend>
+          <label><input type="radio" name="goal-eligibility" value="yes"> 上記のいずれにも該当しないことを確認した</label>
+          <label><input type="radio" name="goal-eligibility" value="no"> 該当する、または確認できない</label>
+        </fieldset>
+        <p class="note">推定値は実測値ではありません。BMIだけでは健康状態を判断できません。DELTAの制限は医学的な安全性を保証するものではありません。</p>
+        <p class="note">DELTAが表示する数値は、健康管理の参考となる目安です。健康状態や体重管理に不安がある場合は、医師や管理栄養士などの専門家にご相談ください。</p>
+        <details id="goal-result-details">
+          <summary>計算の詳細</summary>
+          <dl class="weight-details">
+            <div><dt>基準体重と記録日</dt><dd id="goal-result-baseline">—</dd></div>
+            <div><dt>目標体重・期間</dt><dd id="goal-result-target">—</dd></div>
+            <div><dt>計画の開始日・達成予定日</dt><dd id="goal-result-dates">—</dd></div>
+            <div><dt>推定基礎代謝量</dt><dd id="goal-result-bmr">—</dd></div>
+            <div><dt>推定総消費カロリー</dt><dd id="goal-result-tdee">—</dd></div>
+            <div><dt>承認済み補正値（推定消費量の差）</dt><dd id="goal-adjustment">—</dd></div>
+            <div><dt>現在BMI・目標BMI</dt><dd id="goal-result-bmi">—</dd></div>
+            <div><dt>目標摂取カロリー</dt><dd id="goal-result-calories">未計算</dd></div>
+            <div><dt>計算日時</dt><dd id="goal-result-time">—</dd></div>
+          </dl>
+        </details>
+        <p id="goal-calculation-status" role="status"></p>
+        <div class="actions">
+          <button id="goal-preview" type="button">計算結果を確認</button>
+          <button id="goal-activate" type="button" hidden>目標を有効化</button>
+          <button id="goal-copy" type="button" hidden>保存済み目標を下書きに入力</button>
+        </div>
+      </section>
+    </section>
+    <section id="settings" data-screen aria-labelledby="settings-title" hidden>
+      <h1 id="settings-title" tabindex="-1">設定</h1>
+      <h2>身体情報</h2>
+      <details class="card settings-group"><summary>プロフィールと活動レベル</summary>
+        <form id="profile-form" class="card settings-form" novalidate>
+          <fieldset disabled>
+            <legend>身体情報と活動量</legend>
+            <label>生年月日<input name="birthDate" type="date"></label>
+            <p>年齢 <output id="profile-age">—</output></p>
+            <label>性別区分（代謝計算用）
+              <select name="sex"><option value="">未設定</option><option value="male">男性</option><option value="female">女性</option></select>
+            </label>
+            <label>身長（cm）<input name="height" type="number" min="0.1" step="0.1" inputmode="decimal"></label>
+            <label>活動量
+              <select name="activityLevel">
+                <option value="">未設定</option>
+                <option value="1">レベル1 非常に低い（1.200）</option>
+                <option value="2">レベル2 低い（1.375）</option>
+                <option value="3">レベル3 普通（1.550）</option>
+                <option value="4">レベル4 高い（1.725）</option>
+                <option value="5">レベル5 非常に高い（1.900）</option>
+              </select>
+            </label>
+            <p id="activity-description" class="note"></p>
+            <div class="actions"><button type="submit">保存</button><button type="reset">キャンセル</button></div>
+          </fieldset>
+        </form>
+        <dl class="card weight-details">
+          <div><dt>管理開始日</dt><dd id="profile-start-date">—</dd></div>
+          <div><dt>開始時の体重</dt><dd id="profile-start-weight">—</dd></div>
+        </dl>
+      </details>
+      <p id="profile-status" class="note" role="status" hidden></p>
+      <p id="profile-minor-notice" class="card note" hidden>目標摂取カロリーの自動計算の対象は19〜78歳です。</p>
+      <p class="card settings-safety">妊娠中、授乳中、医師による食事管理中、摂食障害などがある場合は、自動減量計画の利用を控えてください。</p>
+      <section class="card settings-form settings-group" aria-labelledby="export-title">
+        <h2 id="export-title" tabindex="-1">データ管理</h2>
+        <details><summary>CSV出力</summary>
+          <p>CSVは体重・摂取カロリーの閲覧や分析用です。期間が空欄の場合は全期間を出力します。</p>
+          <fieldset>
+            <legend>CSVの期間（任意）</legend>
+            <label>開始日<input id="export-from" type="date"></label>
+            <label>終了日<input id="export-to" type="date"></label>
+          </fieldset>
+          <div class="actions"><button id="export-csv" type="button">CSV出力</button></div>
+        </details>
+        <details id="settings-backup"><summary>JSONバックアップと保存確認</summary>
+          <p>JSONは復元用です。個人情報を含む暗号化されていないファイルです。安全な保存先を選んでください。</p>
+          <div class="actions"><button id="export-json" type="button">JSONバックアップ</button></div>
+          <p>JSONを出力したら、保存先でファイルを確認してください。</p>
+          <div class="actions"><button id="backup-confirm" type="button" disabled>ファイルの保存を確認した</button></div>
+        </details>
+        <details><summary>バックアップ通知と履歴</summary>
+          <dl class="weight-details">
+            <div><dt>最終バックアップ出力日時</dt><dd id="last-backup-export">未出力</dd></div>
+            <div><dt>最終バックアップ保存確認日時</dt><dd id="last-backup-confirmed">未確認</dd></div>
+            <div><dt>復元完了日時</dt><dd id="last-restore-completed">未実施</dd></div>
+            <div><dt>次回バックアップ通知予定日</dt><dd id="next-backup-reminder">—</dd></div>
+          </dl>
+          <p><label><input id="backup-reminder-enabled" type="checkbox" checked disabled> バックアップ通知を有効にする</label></p>
+        </details>
+        <p id="export-status" role="status"></p>
+        <p id="backup-reminder-status" role="status"></p>
+      </section>
+      <details id="settings-restore" class="card settings-group"><summary>バックアップの復元</summary>
+        <section class="card settings-form" aria-labelledby="restore-title">
+          <h2 id="restore-title">データの復元</h2>
+          <p>現在の全データが選んだバックアップの内容に置き換わります。バックアップ作成後の新しい記録は失われる場合があります。</p>
+          <label>DELTAのJSONバックアップ<input id="restore-file" type="file" accept=".json,application/json"></label>
+        </section>
+      </details>
+      <section id="restore-preview" class="card settings-form" aria-label="復元内容の確認" hidden>
+          <p id="restore-summary"></p>
+          <p>件数（現在 → 復元後）</p><ul id="restore-counts"></ul>
+          <div class="actions"><button id="restore-backup" type="button">現在のデータをバックアップ</button></div>
+          <p id="restore-saved-row"><label><input id="restore-saved" type="checkbox"> 復元前バックアップのファイルを保存したことを確認しました</label></p>
+          <p><label><input id="restore-consent" type="checkbox"> 現在のデータを置き換えることを承認します</label></p>
+          <div class="actions"><button id="restore-submit" type="button" disabled>完全復元を実行</button>
+            <button id="restore-cancel" type="button">キャンセル</button></div>
+      </section>
+      <p id="restore-status" class="note" role="status"></p>
+      <h2>アプリ</h2>
+      <div class="card settings-group">
+        <details><summary>テーマ設定</summary>
+          <label for="app-theme">外観</label>
+          <select id="app-theme"><option value="system">システム設定に合わせる</option><option value="light">ライト</option><option value="dark">ダーク</option></select>
+          <p id="theme-status" class="note" role="status"></p>
+        </details>
+        <details id="pwa-details"><summary>オフライン利用</summary>
+          <p id="pwa-status" class="note" role="status">オフライン利用の準備中</p>
+          <p id="pwa-network" class="note" role="status" hidden>ネットワークに接続されていません。</p>
+          <p id="pwa-update" class="note" role="status" hidden></p>
+          <div class="actions"><button id="pwa-retry" type="button" hidden>更新を確認</button></div>
+        </details>
+        <details><summary>DELTAについて</summary><p>小さな変化を、積み重ねる。</p><p class="note">Version 1.0.0</p></details>
+      </div>
+    </section>
+  </main>
+  <dialog id="weight-dialog" aria-labelledby="weight-dialog-title">
+    <form id="weight-form" novalidate>
+      <h2 id="weight-dialog-title">体重を記録</h2>
+      <p>記録日 <time id="weight-dialog-date"></time></p>
+      <label for="weight-input">体重（kg）</label>
+      <div class="actions weight-stepper">
+        <button id="weight-minus" type="button" aria-label="0.1 kg減らす">−</button>
+        <input id="weight-input" type="text" inputmode="decimal" autocomplete="off" required aria-describedby="weight-error">
+        <button id="weight-plus" type="button" aria-label="0.1 kg増やす">＋</button>
+      </div>
+      <p id="weight-error" class="note" role="alert" hidden></p>
+      <div class="actions weight-form-actions">
+        <button id="weight-cancel" type="button">キャンセル</button>
+        <button id="weight-save" type="submit">保存</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="calorie-dialog" aria-labelledby="calorie-dialog-title">
+    <form id="calorie-form" novalidate>
+      <h2 id="calorie-dialog-title">カロリーを記録</h2>
+      <p>記録日 <time id="calorie-dialog-date"></time><br>現在の合計 <span id="calorie-dialog-total"></span></p>
+      <fieldset id="calorie-fields" class="calorie-fields">
+        <details id="calorie-mode-field"><summary>入力方法を切り替える</summary>
+          <label for="calorie-mode">入力方法</label>
+          <select id="calorie-mode">
+            <option value="addition">加算入力</option>
+            <option value="direct">合計直接入力</option>
+          </select>
+        </details>
+        <label for="calorie-input">摂取カロリー（kcal）</label>
+        <input id="calorie-input" type="text" inputmode="numeric" autocomplete="off" required aria-describedby="calorie-error">
+        <label for="calorie-memo">メモ（任意）</label>
+        <textarea id="calorie-memo" rows="2"></textarea>
+        <p id="calorie-error" class="note" role="alert" hidden></p>
+        <div class="actions weight-form-actions">
+          <button id="calorie-cancel" type="button">キャンセル</button>
+          <button id="calorie-save" type="submit">保存</button>
+        </div>
+      </fieldset>
+    </form>
+  </dialog>
+  <nav class="bottom-nav" aria-label="メインナビゲーション">
+    <div class="nav-items">
+      <button type="button" data-target="home" aria-controls="home" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10l9-7 9 7v10H3z M9 20v-7h6v7"/></svg><span>ホーム</span></button>
+      <button type="button" data-target="records" aria-controls="records"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v15H4z M4 10h16 M8 3v5 M16 3v5"/></svg><span>記録</span></button>
+      <button type="button" data-target="analysis" aria-controls="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v17h17 M8 15l4-4 4 2 5-6"/></svg><span>分析</span></button>
+      <button type="button" data-target="goals" aria-controls="goals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0z"/></svg><span>目標</span></button>
+      <button type="button" data-target="settings" aria-controls="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16 M4 12h16 M4 18h16 M8 4v4 M16 10v4 M10 16v4"/></svg><span>設定</span></button>
+    </div>
+  </nav>
+  </div>
+</body>
+</html>
